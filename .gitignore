@@ -1,0 +1,8 @@
+*.xcodeproj/
+build/
+DerivedData/
+Payload/
+*.ipa
+iTunesArtwork
+.DS_Store
+xcuserdata/
