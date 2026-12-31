@@ -219,8 +219,10 @@ enum Converter {
 
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
-        generator.requestedTimeToleranceBefore = .zero
-        generator.requestedTimeToleranceAfter = .zero
+        // 許容誤差ゼロだと正確な時刻のフレームがない動画で取得に失敗しやすいため、半フレーム分許容する
+        let tolerance = CMTime(seconds: 0.5 / Double(options.fps), preferredTimescale: 600)
+        generator.requestedTimeToleranceBefore = tolerance
+        generator.requestedTimeToleranceAfter = tolerance
         generator.maximumSize = CGSize(width: size.width, height: size.height)
 
         let output = try FileStore.resultURL(baseName: baseName(of: item.name), extension: "gif")
@@ -240,13 +242,24 @@ enum Converter {
         ]
 
         do {
+            var previousImage: CGImage?
             for index in 0..<frameCount {
                 try Task.checkCancellation()
                 let seconds = min(start + Double(index) / Double(options.fps), durationSeconds - 0.001)
                 let time = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
-                guard let image = await generateImage(generator: generator, at: time) else {
+                var image = await generateImage(generator: generator, at: time)
+                if image == nil {
+                    // 許容誤差を広げて一度だけ取り直す
+                    generator.requestedTimeToleranceBefore = .positiveInfinity
+                    generator.requestedTimeToleranceAfter = .positiveInfinity
+                    image = await generateImage(generator: generator, at: time)
+                    generator.requestedTimeToleranceBefore = tolerance
+                    generator.requestedTimeToleranceAfter = tolerance
+                }
+                guard let image = image ?? previousImage else {
                     throw ConvertError.message("動画のフレームを取得できませんでした。")
                 }
+                previousImage = image
                 let normalized = normalize(image: image, width: size.width, height: size.height) ?? image
                 CGImageDestinationAddImage(destination, normalized, frameProperties as CFDictionary)
                 progress(Double(index + 1) / Double(frameCount))

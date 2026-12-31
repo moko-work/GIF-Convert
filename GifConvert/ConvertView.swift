@@ -54,44 +54,28 @@ struct ConvertView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    pickCard
-                    if let mode {
-                        Text(mode == .photosToGif ? "写真 \(items.count)枚 → GIF" : mode.label)
-                            .font(.title3.bold())
+            GeometryReader { geometry in
+                ScrollView {
+                    Group {
+                        if geometry.size.width >= 700 {
+                            HStack(alignment: .top, spacing: 16) {
+                                VStack(alignment: .leading, spacing: 16) { leftColumn }
+                                    .frame(maxWidth: .infinity)
+                                VStack(alignment: .leading, spacing: 16) { rightColumn }
+                                    .frame(width: 360)
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: 16) {
+                                leftColumn
+                                rightColumn
+                            }
+                        }
                     }
-                    if !items.isEmpty {
-                        previewCard
-                    }
-                    if mode != nil {
-                        settingsCard
-                        convertButton
-                    }
-                    if busy {
-                        progressCard
-                    }
-                    if let problem {
-                        Text(problem)
-                            .font(.subheadline)
-                            .foregroundStyle(.red)
-                    }
-                    if let errorText {
-                        Text(errorText)
-                            .font(.subheadline)
-                            .foregroundStyle(.red)
-                    }
-                    if let noticeText {
-                        Text(noticeText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let result {
-                        resultCard(result)
-                    }
+                    .frame(maxWidth: 1120)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .padding(.bottom, 24)
                 }
-                .padding(16)
-                .padding(.bottom, 24)
             }
             .background(Color.pageBackground)
             .navigationTitle("GIF変換")
@@ -124,6 +108,109 @@ struct ConvertView: View {
                 ShareSheet(items: [result.url])
             }
         }
+    }
+
+    @ViewBuilder
+    private var leftColumn: some View {
+        modeCard
+        pickCard
+        if !items.isEmpty {
+            previewCard
+        } else {
+            placeholderCard
+        }
+        if let result {
+            resultCard(result)
+        }
+    }
+
+    @ViewBuilder
+    private var rightColumn: some View {
+        if let mode {
+            Text(mode == .photosToGif ? "写真 \(items.count)枚 → GIF" : mode.label)
+                .font(.title3.bold())
+            settingsCard
+            convertButton
+        } else {
+            summaryCard
+        }
+        if busy {
+            progressCard
+        }
+        if let problem {
+            Text(problem)
+                .font(.subheadline)
+                .foregroundStyle(.red)
+        }
+        if let errorText {
+            Text(errorText)
+                .font(.subheadline)
+                .foregroundStyle(.red)
+        }
+        if let noticeText {
+            Text(noticeText)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var modeCard: some View {
+        HStack(spacing: 8) {
+            modeChip("GIF → 動画", active: mode == .gifToVideo)
+            modeChip("動画 → GIF", active: mode == .videoToGif)
+            modeChip("写真 → GIF", active: mode == .photosToGif)
+        }
+    }
+
+    private func modeChip(_ title: String, active: Bool) -> some View {
+        Text(title)
+            .font(.subheadline.bold())
+            .foregroundStyle(active ? Color.themeAccent : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(
+                active ? Color.themeAccent.opacity(0.1) : Color.cardBackground,
+                in: RoundedRectangle(cornerRadius: 14)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(active ? Color.themeAccent : Color.clear, lineWidth: 1)
+            }
+    }
+
+    private var placeholderCard: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "photo.on.rectangle.angled")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+            Text("ここにプレビューが出ます")
+                .font(.headline)
+            Text("GIF・動画・写真を選んでください")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 300)
+        .padding(16)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                .foregroundStyle(Color.secondary.opacity(0.4))
+        }
+    }
+
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("変換の設定")
+                .font(.headline)
+            Text("選んだ内容に合わせて、ここに設定が出ます。幅は元のまま、動画 → GIFは30fpsが既定です。滑らかにするほど容量と変換時間が増えます。")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var pickCard: some View {

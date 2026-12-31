@@ -34,13 +34,15 @@ struct SettingsView: View {
 
     private var appearanceSection: some View {
         Section("外観") {
-            Picker("外観", selection: $appearance) {
+            Picker(selection: $appearance) {
                 Text("システム").tag("system")
                 Text("ライト").tag("light")
                 Text("ダーク").tag("dark")
+            } label: {
+                Label("外観", systemImage: "circle.lefthalf.filled")
             }
             .pickerStyle(.segmented)
-            Picker("テーマカラー", selection: $themeColor) {
+            Picker(selection: $themeColor) {
                 ForEach(ThemeColor.allCases) { theme in
                     Label {
                         Text(theme.label)
@@ -50,18 +52,26 @@ struct SettingsView: View {
                     }
                     .tag(theme.rawValue)
                 }
+            } label: {
+                Label("テーマカラー", systemImage: "paintpalette")
             }
         }
     }
 
     private var dataSection: some View {
         Section("保存とデータ") {
-            LabeledContent("一時ファイル", value: Format.bytes(cacheBytes))
+            LabeledContent {
+                Text(Format.bytes(cacheBytes))
+            } label: {
+                Label("一時ファイル", systemImage: "folder")
+            }
             Text("変換結果はこの端末の中だけに置かれます。写真アプリへ保存するか、共有してから削除してください。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button("一時ファイルを削除", role: .destructive) {
+            Button(role: .destructive) {
                 confirmingClearCache = true
+            } label: {
+                Label("一時ファイルを削除", systemImage: "trash")
             }
             .disabled(cacheBytes == 0)
         }
@@ -69,13 +79,14 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section("アプリ情報") {
-            NavigationLink("使い方") { HelpView() }
+            NavigationLink { HelpView() } label: {
+                Label("使い方", systemImage: "questionmark.circle")
+            }
             if let url = URL(string: AppConfig.repositoryURL), !AppConfig.repositoryURL.isEmpty {
                 Link(destination: url) {
                     HStack {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right")
-                            .foregroundStyle(.secondary)
-                        Text("リポジトリ").foregroundStyle(.primary)
+                        Label("リポジトリ", systemImage: "chevron.left.forwardslash.chevron.right")
+                            .foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "arrow.up.right")
                             .font(.caption)
@@ -86,9 +97,8 @@ struct SettingsView: View {
             if let url = URL(string: AppConfig.discordURL), !AppConfig.discordURL.isEmpty {
                 Link(destination: url) {
                     HStack {
-                        Image(systemName: "bubble.left.and.bubble.right")
-                            .foregroundStyle(.secondary)
-                        Text("Discord").foregroundStyle(.primary)
+                        Label("Discord", systemImage: "bubble.left.and.bubble.right")
+                            .foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "arrow.up.right")
                             .font(.caption)
@@ -96,8 +106,14 @@ struct SettingsView: View {
                     }
                 }
             }
-            NavigationLink("参考リポジトリ") { ReferencesView() }
-            LabeledContent("バージョン", value: versionText)
+            NavigationLink { ReferencesView() } label: {
+                Label("参考リポジトリ", systemImage: "books.vertical")
+            }
+            LabeledContent {
+                Text(versionText)
+            } label: {
+                Label("バージョン", systemImage: "info.circle")
+            }
         }
     }
 }
